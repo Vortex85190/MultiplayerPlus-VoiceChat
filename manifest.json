@@ -1,0 +1,14 @@
+{
+  "$schema": "https://raw.githubusercontent.com/bsmg/BSIPA-MetadataFileSchema/master/Schema.json",
+  "id": "MultiplayerPlusVoiceChat",
+  "name": "MultiplayerPlus-VoiceChat",
+  "author": "Vortex",
+  "version": "1.0.0",
+  "description": "Standalone multiplayer voice chat for BeatSaberPlus / Multiplayer+ and vanilla lobbies (per-player volume, mute, mic selection).",
+  "gameVersion": "1.47.0",
+  "dependsOn": {
+    "BSIPA": "^4.3.0",
+    "SiraUtil": "^3.1.0",
+    "BeatSaberMarkupLanguage": "^1.6.0"
+  }
+}
