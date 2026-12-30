@@ -4,6 +4,8 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+Add-Type -AssemblyName System.IO.Compression
+Add-Type -AssemblyName System.IO.Compression.FileSystem
 $csproj = Join-Path $PSScriptRoot "MultiplayerPlusVoiceChat.csproj"
 $lic = Join-Path $PSScriptRoot "LICENSE"
 
@@ -18,21 +20,23 @@ foreach ($inst in $instances) {
     $verName = if ($inst.Name -eq "Beat Saber") { "1.47.0" } else { $inst.Name }
     Write-Host "Building MultiplayerPlus-VoiceChat for Beat Saber $verName..." -ForegroundColor Cyan
 
-    dotnet build $csproj -c Release -p:BeatSaberDir="$($inst.FullName)" | Out-Null
+    dotnet build $csproj -c Release -p:BeatSaberDir="$($inst.FullName)" --nologo -v q
     if ($LASTEXITCODE -ne 0) {
-        Write-Warning "Build failed for $verName"
-        continue
+        throw "Build failed for $verName"
     }
 
     $dll = Join-Path $PSScriptRoot "bin\Release\netstandard2.1\MultiplayerPlusVoiceChat.dll"
-    $stage = Join-Path $OutDir "_stage_$verName"
-    if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
-    New-Item -ItemType Directory -Path (Join-Path $stage "Plugins") -Force | Out-Null
-    Copy-Item $dll (Join-Path $stage "Plugins\MultiplayerPlusVoiceChat.dll") -Force
-    Copy-Item $lic (Join-Path $stage "LICENSE") -Force
-
     $zipPath = Join-Path $OutDir "MultiplayerPlus-VoiceChat-BS$verName.zip"
-    Compress-Archive -Path "$stage\*" -DestinationPath $zipPath -Force
-    Remove-Item $stage -Recurse -Force
+    if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+    $zip = [System.IO.Compression.ZipFile]::Open($zipPath, [System.IO.Compression.ZipArchiveMode]::Create)
+    try {
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $zip, $dll, "Plugins/MultiplayerPlusVoiceChat.dll", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+        [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+            $zip, $lic, "LICENSE", [System.IO.Compression.CompressionLevel]::Optimal) | Out-Null
+    }
+    finally {
+        $zip.Dispose()
+    }
     Write-Host "Created $zipPath" -ForegroundColor Green
 }

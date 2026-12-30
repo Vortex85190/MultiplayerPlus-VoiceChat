@@ -3,7 +3,7 @@
   "id": "MultiplayerPlusVoiceChat",
   "name": "MultiplayerPlus-VoiceChat",
   "author": "Vortex",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Standalone multiplayer voice chat for BeatSaberPlus / Multiplayer+ and vanilla lobbies (per-player volume, mute, mic selection).",
   "gameVersion": "1.47.0",
   "dependsOn": {

@@ -20,11 +20,13 @@ namespace MultiplayerPlusVoiceChat
         {
             Log = logger;
             PluginConfig.Instance = conf.Generated<PluginConfig>();
+            PluginConfig.Instance.ScrubLegacyPlaintextPlayerIds();
 
             zenjector.UseLogger(logger);
 
             zenjector.Install(Location.App, container =>
             {
+                container.BindInterfacesAndSelfTo<VoiceCrypto>().AsSingle();
                 container.BindInterfacesAndSelfTo<NativeVoiceSerializer>().AsSingle();
                 container.BindInterfacesAndSelfTo<VoiceManager>().AsSingle();
             });

@@ -4,13 +4,13 @@
     <OutputType>Library</OutputType>
     <AssemblyName>MultiplayerPlusVoiceChat</AssemblyName>
     <RootNamespace>MultiplayerPlusVoiceChat</RootNamespace>
-    <Version>1.0.0</Version>
-    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <Version>1.0.1</Version>
+    <AssemblyVersion>1.0.1.0</AssemblyVersion>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <BeatSaberDir Condition="'$(BeatSaberDir)' == ''">D:\BSManager\BSInstances\Beat Saber</BeatSaberDir>
-    <DefineConstants Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\BeatSaber.Multiplayer.Core.dll')">$(DefineConstants);BS_1_47;HAS_PACKET_PROCESSED_HANDLER</DefineConstants>
-    <DefineConstants Condition="'$([System.IO.Path]::GetFileName($(BeatSaberDir)))' == '1.44.1' Or '$([System.IO.Path]::GetFileName($(BeatSaberDir)))' == '1.42.0'">$(DefineConstants);HAS_PACKET_PROCESSED_HANDLER</DefineConstants>
+    <DefineConstants Condition="Exists('$(BeatSaberDir)\Beat Saber_Data\Managed\BeatSaber.Multiplayer.Core.dll')">$(DefineConstants);BS_1_47</DefineConstants>
+    <DefineConstants Condition="'$([System.IO.Path]::GetFileName($(BeatSaberDir)))' == '1.44.1' Or '$([System.IO.Path]::GetFileName($(BeatSaberDir)))' == 'Beat Saber' Or '$([System.IO.Path]::GetFileName($(BeatSaberDir)))' == '1.47.0'">$(DefineConstants);HAS_PACKET_PROCESSED_HANDLER</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>

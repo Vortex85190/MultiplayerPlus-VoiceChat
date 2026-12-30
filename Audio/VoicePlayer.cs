@@ -19,21 +19,38 @@ namespace MultiplayerPlusVoiceChat.Audio
         private float _lastSample;
         private int _inputSampleRate = 16000;
         private int _outputSampleRate = 48000;
-        private float _lastPacketTime;
+        private float _lastPacketTime = -10f;
+        private bool _muted;
 
         private AudioSource _audioSource = null!;
+        private AudioClip? _silentClip;
 
         public string UserId { get; private set; } = string.Empty;
         public string UserName { get; set; } = string.Empty;
         public float Volume { get; set; } = 1.0f;
-        public bool Muted { get; set; }
-        public bool IsSpeaking => !Muted && (Time.realtimeSinceStartup - _lastPacketTime) < 0.35f;
+
+        public bool Muted
+        {
+            get => _muted;
+            set
+            {
+                _muted = value;
+                if (value)
+                {
+                    ClearBuffers();
+                    _lastPacketTime = -10f;
+                }
+            }
+        }
+
+        public bool IsSpeaking => !_muted && (Time.realtimeSinceStartup - _lastPacketTime) < 0.35f;
 
         public void Setup(string userId, string userName)
         {
             UserId = userId;
             UserName = userName;
             _outputSampleRate = AudioSettings.outputSampleRate > 0 ? AudioSettings.outputSampleRate : 48000;
+            _lastPacketTime = -10f;
 
             _audioSource = gameObject.AddComponent<AudioSource>();
             _audioSource.spatialBlend = 0f;
@@ -43,17 +60,50 @@ namespace MultiplayerPlusVoiceChat.Audio
             _audioSource.priority = 0;
             _audioSource.volume = 1.0f;
 
-            var silentClip = AudioClip.Create($"MPPVC_Silent_{userId}", _outputSampleRate, 1, _outputSampleRate, false);
-            _audioSource.clip = silentClip;
+            // Do NOT embed userId or userName inside Unity object names
+            _silentClip = AudioClip.Create("MPPVC_Silent", _outputSampleRate, 1, _outputSampleRate, false);
+            _audioSource.clip = _silentClip;
             _audioSource.loop = true;
             _audioSource.Play();
         }
 
+        private void ClearBuffers()
+        {
+            lock (_lock)
+            {
+                Array.Clear(_ringBuffer, 0, _ringBuffer.Length);
+                _writePos = 0;
+                _readPos = 0;
+                _available = 0;
+                _buffering = true;
+                _resamplePhase = 0f;
+                _lastSample = 0f;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            ClearBuffers();
+            if (_audioSource != null)
+            {
+                _audioSource.Stop();
+                _audioSource.clip = null;
+            }
+            if (_silentClip != null)
+            {
+                Destroy(_silentClip);
+                _silentClip = null;
+            }
+        }
+
         public void PushSamples(float[] samples, int count, int sampleRate)
         {
-            if (count <= 0) return;
+            if (_muted || samples == null || count <= 0 || count > samples.Length)
+                return;
+            if (sampleRate < 8000 || sampleRate > 48000)
+                return;
 
-            _inputSampleRate = sampleRate > 0 ? sampleRate : 16000;
+            _inputSampleRate = sampleRate;
             _lastPacketTime = Time.realtimeSinceStartup;
 
             lock (_lock)
@@ -74,20 +124,30 @@ namespace MultiplayerPlusVoiceChat.Audio
 
         private void OnAudioFilterRead(float[] data, int channels)
         {
-            if (Muted || Volume <= 0.001f)
+            if (data == null || channels <= 0)
+                return;
+
+            float vol = Volume;
+            if (_muted || vol <= 0.001f)
             {
                 lock (_lock)
                 {
-                    _available = 0;
-                    _readPos = _writePos;
-                    _buffering = true;
+                    if (_available > 0 || _lastSample != 0f)
+                    {
+                        Array.Clear(_ringBuffer, 0, _ringBuffer.Length);
+                        _available = 0;
+                        _readPos = 0;
+                        _writePos = 0;
+                        _buffering = true;
+                        _resamplePhase = 0f;
+                        _lastSample = 0f;
+                    }
                 }
                 Array.Clear(data, 0, data.Length);
                 return;
             }
 
-            float step = (float)_inputSampleRate / _outputSampleRate;
-            float vol = Volume;
+            float step = Mathf.Clamp((float)_inputSampleRate / _outputSampleRate, 0.05f, 6f);
             int frames = data.Length / channels;
 
             lock (_lock)

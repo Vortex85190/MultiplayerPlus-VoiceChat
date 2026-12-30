@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.ComponentModel;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Text;
 using BeatSaberMarkupLanguage.Attributes;
 using BeatSaberMarkupLanguage.GameplaySetup;
 using BeatSaberMarkupLanguage.Settings;
@@ -24,7 +25,7 @@ namespace MultiplayerPlusVoiceChat.UI
 
         private List<object> _micOptions = new() { PluginConfig.DefaultMicOption };
         private List<object> _playerOptions = new() { NoPlayersOption };
-        private readonly Dictionary<string, string> _displayToUserId = new();
+        private readonly Dictionary<string, string> _displayToUserId = new(StringComparer.Ordinal);
         private string _selectedPlayerDisplay = NoPlayersOption;
         private bool _registeredSettings;
         private bool _registeredTab;
@@ -76,6 +77,7 @@ namespace MultiplayerPlusVoiceChat.UI
         public void Dispose()
         {
             _voiceManager.PlayersChanged -= OnPlayersChanged;
+            _voiceManager.SetLocalMicTestActive(false);
 
             if (_registeredSettings)
             {
@@ -116,6 +118,19 @@ namespace MultiplayerPlusVoiceChat.UI
                 if (PluginConfig.Instance.SelfMuted == value) return;
                 PluginConfig.Instance.SelfMuted = value;
                 PluginConfig.Instance.Changed();
+                _voiceManager.SyncMicrophoneState();
+                Notify();
+                Notify(nameof(MicStatusText));
+            }
+        }
+
+        [UIValue("local-mic-test")]
+        public bool LocalMicTest
+        {
+            get => _voiceManager.LocalMicTestActive;
+            set
+            {
+                _voiceManager.SetLocalMicTestActive(value);
                 Notify();
                 Notify(nameof(MicStatusText));
             }
@@ -176,6 +191,24 @@ namespace MultiplayerPlusVoiceChat.UI
             }
         }
 
+        [UIValue("room-passphrase")]
+        public string RoomPassphrase
+        {
+            get => _voiceManager.GetRoomPassphraseForUi();
+            set
+            {
+                _voiceManager.SetRoomPassphrase(value);
+                Notify();
+                Notify(nameof(SecurityStatusText));
+            }
+        }
+
+        [UIValue("security-status-text")]
+        public string SecurityStatusText =>
+            _voiceManager.IsE2eeEnabled
+                ? "Sécurité : Chiffré E2EE (AES-256 + HMAC, mémoire uniquement)"
+                : "Sécurité : Salon ouvert (non chiffré E2EE — entrez un code commun)";
+
         [UIValue("mic-options")]
         public List<object> MicOptions
         {
@@ -205,8 +238,10 @@ namespace MultiplayerPlusVoiceChat.UI
         {
             get
             {
-                if (!PluginConfig.Instance.Enabled) return "Chat vocal désactivé";
-                if (PluginConfig.Instance.SelfMuted) return "Micro : MUTE";
+                if (!PluginConfig.Instance.Enabled) return "Chat vocal désactivé (micro coupé)";
+                if (PluginConfig.Instance.SelfMuted) return "Micro : MUTE (capture coupée)";
+                if (!_voiceManager.IsInMultiplayerSession && !_voiceManager.LocalMicTestActive)
+                    return "Hors session : capture micro coupée";
                 string mode = PluginConfig.Instance.PushToTalk ? "Push-to-Talk (V / Bouton Y)" : "Détection vocale (VAD)";
                 int lvl = (int)Math.Clamp(_voiceManager.CurrentMicLevel * 100f, 0f, 100f);
                 return $"{mode} | Niveau micro : {lvl}%";
@@ -242,7 +277,7 @@ namespace MultiplayerPlusVoiceChat.UI
             get
             {
                 var uid = GetSelectedUserId();
-                return uid != null && PluginConfig.Instance.GetOrCreatePlayerSettings(uid).Muted;
+                return uid != null && PluginConfig.Instance.GetPlayerSettingsSnapshot(uid).Muted;
             }
             set
             {
@@ -260,7 +295,7 @@ namespace MultiplayerPlusVoiceChat.UI
             get
             {
                 var uid = GetSelectedUserId();
-                return uid != null ? PluginConfig.Instance.GetOrCreatePlayerSettings(uid).Volume : 1.0f;
+                return uid != null ? PluginConfig.Instance.GetPlayerSettingsSnapshot(uid).Volume : 1.0f;
             }
             set
             {
@@ -283,8 +318,9 @@ namespace MultiplayerPlusVoiceChat.UI
 
                 var parts = players.Select(p =>
                 {
+                    string safeName = SanitizeDisplayName(p.UserName, p.UserId);
                     string state = p.Muted ? "MUTE" : (p.IsSpeaking ? "PARLE" : $"{(int)(p.Volume * 100)}%");
-                    return $"{p.UserName} [{state}]";
+                    return $"{safeName} [{state}]";
                 });
                 return string.Join("  |  ", parts);
             }
@@ -296,8 +332,35 @@ namespace MultiplayerPlusVoiceChat.UI
         [UIAction("refresh-players")]
         public void RefreshPlayersAction() => RefreshPlayers(notify: true);
 
+        [UIAction("clear-passphrase")]
+        public void ClearPassphraseAction()
+        {
+            RoomPassphrase = string.Empty;
+        }
+
         [UIAction("percent-formatter")]
         public string PercentFormatter(float value) => $"{(int)Math.Round(value * 100f)}%";
+
+        private static string SanitizeDisplayName(string? rawName, string userId)
+        {
+            string shortHash = PluginConfig.HashUserId(userId).Substring(0, 6);
+            if (string.IsNullOrWhiteSpace(rawName))
+                return $"Joueur-{shortHash}";
+
+            var sb = new StringBuilder(Math.Min(rawName.Length, 32));
+            foreach (char ch in rawName)
+            {
+                // Strip control chars and TMP rich-text tag delimiters to prevent UI injection/spoofing
+                if (char.IsControl(ch) || ch == '<' || ch == '>')
+                    continue;
+                sb.Append(ch);
+                if (sb.Length >= 32)
+                    break;
+            }
+
+            string cleaned = sb.ToString().Trim();
+            return cleaned.Length > 0 ? cleaned : $"Joueur-{shortHash}";
+        }
 
         private void RefreshMicrophones(bool notify)
         {
@@ -325,9 +388,15 @@ namespace MultiplayerPlusVoiceChat.UI
                 var opts = new List<object>();
                 foreach (var p in players)
                 {
-                    string label = string.IsNullOrWhiteSpace(p.UserName) ? p.UserId : p.UserName;
+                    string baseLabel = SanitizeDisplayName(p.UserName, p.UserId);
+                    string shortHash = PluginConfig.HashUserId(p.UserId).Substring(0, 6);
+                    string label = baseLabel;
                     if (_displayToUserId.ContainsKey(label))
-                        label = $"{label} ({p.UserId.Substring(0, Math.Min(4, p.UserId.Length))})";
+                        label = $"{baseLabel} ({shortHash})";
+                    int suffix = 2;
+                    while (_displayToUserId.ContainsKey(label))
+                        label = $"{baseLabel} ({shortHash}#{suffix++})";
+
                     _displayToUserId[label] = p.UserId;
                     opts.Add(label);
                 }
@@ -344,6 +413,7 @@ namespace MultiplayerPlusVoiceChat.UI
                 Notify(nameof(SelectedPlayerVolume));
                 Notify(nameof(LobbySummaryText));
                 Notify(nameof(MicStatusText));
+                Notify(nameof(SecurityStatusText));
             }
         }
 
