@@ -1,21 +1,60 @@
-MIT License
+Vortex Public Privacy-First License (Source-Available / Anti-Data-Theft / Share-Alike)
+with Upstream MIT / GPLv3 Grant for HardCPP (BeatSaberPlus / Multiplayer+)
 
 Copyright (c) 2026 Vortex (Vortex85190)
+Project: MultiplayerPlus-VoiceChat
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
+of this software, source code, and associated documentation files (the "Software"),
+to view, study, use, copy, modify, and redistribute the Software strictly under
+the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. STRICT PROHIBITION OF DATA THEFT, SPYWARE & PRIVACY TAMPERING
+   You may NOT modify, build, or distribute any version of the Software that:
+   a) records, captures, stores, logs, or exfiltrates users' voice audio,
+      microphone input, raw platform userIds, IP addresses, authentication
+      tokens, local files, or any personal/system data;
+   b) introduces spyware, hidden telemetry, tracking, backdoors, keyloggers,
+      or unauthorized external network connections;
+   c) removes, disables, bypasses, or intentionally weakens any built-in
+      privacy or security protection (including microphone capture isolation,
+      audio buffer zeroing, E2EE encryption / anti-downgrade, bounded packet
+      deserialization, sender validation, rate limiting, or anti-replay).
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
+2. MANDATORY SOURCE TRANSPARENCY (SHARE-ALIKE)
+   If you distribute any modified binary, DLL, or packaged version of the
+   Software, you MUST make the complete, corresponding, auditable source code
+   publicly available under this same License. Closed-source modified builds
+   are strictly prohibited.
+
+3. ANTI-IMPERSONATION & RENAMING OF MODIFIED VERSIONS
+   Any modified or derivative build MUST use a clearly distinct name, mod ID,
+   and notice of modifications, and MUST NOT impersonate official releases by
+   Vortex (Vortex85190).
+
+4. NO COMMERCIAL SALE OR PAYWALLING (STREAMING ALLOWED)
+   You may NOT sell, resell, rent, sublicense for a fee, or place the Software
+   or derivative versions behind a paywall without prior written permission.
+   Free gameplay, streaming, and monetized video creation (Twitch, YouTube,
+   etc.) using the Software are explicitly PERMITTED.
+
+5. EXPLICIT DUAL-LICENSE GRANT FOR HARDCPP / BEATSABERPLUS / MULTIPLAYER+
+   Notwithstanding Sections 1–4, the copyright holder (Vortex / Vortex85190)
+   hereby grants HardCPP and the official maintainers of BeatSaberPlus and
+   Multiplayer+ an irrevocable, worldwide, royalty-free license to use, modify,
+   integrate, and redistribute the Software (in whole or in part) under either
+   the MIT License or the GNU General Public License v3.0 (GPLv3), at their
+   option, for BeatSaberPlus, Multiplayer+, or official companion modules.
+
+6. ATTRIBUTION & NOTICE
+   This copyright notice and license text must be included in all copies or
+   substantial portions of the Software.
+
+7. NO WARRANTY
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE.

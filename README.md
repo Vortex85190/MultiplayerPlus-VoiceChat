@@ -13,7 +13,7 @@
 [**🇪🇸 Español**](#lang-es) &nbsp;|&nbsp;
 [**🇰🇷 한국어**](#lang-ko)
 
-<sub>Standalone multiplayer voice chat for <b>BeatSaberPlus / Multiplayer+</b> & vanilla Beat Saber lobbies (<b>1.29.1 – 1.47.0</b>, MIT License).<br/>Does <b>NOT</b> require MultiplayerCore. For BeatTogether/MultiplayerCore lobbies, see <a href="https://github.com/Vortex85190/BeatVoiceChat">BeatVoiceChat</a>.</sub>
+<sub>Standalone multiplayer voice chat for <b>BeatSaberPlus / Multiplayer+</b> & vanilla Beat Saber lobbies (<b>1.29.1 – 1.47.0</b>, Vortex Public Privacy-First License).<br/>Does <b>NOT</b> require MultiplayerCore. For BeatTogether/MultiplayerCore lobbies, see <a href="https://github.com/Vortex85190/BeatVoiceChat">BeatVoiceChat</a>.</sub>
 
 </div>
 
@@ -88,7 +88,7 @@
 ---
 
 ## License
-MIT License — see [LICENSE](./LICENSE).
+Vortex Public Privacy-First License (Source-Available / Anti-Data-Theft / Share-Alike, with explicit MIT / GPLv3 grant for HardCPP / BeatSaberPlus / Multiplayer+) — see [LICENSE](./LICENSE) and [SECURITY.md](./SECURITY.md).
 
 
 ---

@@ -40,3 +40,11 @@ foreach ($inst in $instances) {
     }
     Write-Host "Created $zipPath" -ForegroundColor Green
 }
+
+$sumsPath = Join-Path $OutDir "SHA256SUMS.txt"
+$lines = Get-ChildItem $OutDir -Filter "MultiplayerPlus-VoiceChat-BS*.zip" | Sort-Object Name | ForEach-Object {
+    $h = (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$h  $($_.Name)"
+}
+Set-Content -Path $sumsPath -Value $lines -Encoding ASCII
+Write-Host "Created $sumsPath" -ForegroundColor Cyan
