@@ -89,3 +89,20 @@
 
 ## License
 MIT License — see [LICENSE](./LICENSE).
+
+
+---
+
+## 🔒 Security & Isolation (v1.0.1)
+
+- **Mic privacy:** the microphone is captured **only** while connected to a multiplayer session, not self-muted and enabled (optional manual `local mic test`). All capture/encode/decode/playback buffers are wiped on mute, PTT release and disconnect.
+- **Hardened receive path:** strictly bounded packet parsing (never reads past sub-packet `length`), `SampleRate` (8000–48000) and frame-size validation, sender must be a currently connected lobby player, per-sender rate-limit (100 pkt/s), 64-packet anti-replay window (updated only **after** HMAC verification), 32-player cap.
+- **Optional E2EE room code (`MPP_VC2`):** enter the same code on every player's `Multiplayer+ Voice Chat` settings for **AES-256-CBC + HMAC-SHA256** (PBKDF2-SHA256 100k iterations, fresh random IV per packet, sender/sequence/sample-rate authenticated). Code is kept **in memory only**. While a code is active, plaintext frames (`MPP_VC`) are rejected (strict anti-downgrade).
+- **Player data privacy:** per-player volume/mute stored only on explicit change and keyed by truncated SHA-256 of the userId (legacy plaintext IDs are purged on startup); no userId/userName in Unity object names; display names sanitized against TMP rich-text injection.
+
+## 🔒 Sécurité & Cloisonnement (v1.0.1)
+
+- **Micro :** capturé uniquement en session multijoueur, hors mute, mod activé. Tous les buffers audio sont effacés au mute, au relâchement du PTT et à la déconnexion.
+- **Réception durcie :** parsing borné, validation `SampleRate`/taille, expéditeur = joueur réellement présent dans le lobby, limite de débit par joueur, anti-rejeu (fenêtre 64 avancée uniquement **après** vérification HMAC), plafond 32 joueurs.
+- **Code salon E2EE optionnel (`MPP_VC2`) :** même code chez tous les joueurs → paquets chiffrés AES-256 + HMAC-SHA256 (en mémoire uniquement, anti-downgrade strict).
+- **Données des joueurs :** réglages par joueur uniquement si modifiés, clés = hash SHA-256 tronqué, anciens IDs en clair purgés, pseudos assainis.

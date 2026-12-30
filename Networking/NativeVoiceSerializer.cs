@@ -238,8 +238,8 @@ namespace MultiplayerPlusVoiceChat.Networking
                     return;
                 }
 
-                // Anti-replay / duplicate check using 64-packet sliding window
-                if (!CheckAndRecordSequence(data.userId, _rxPacket.Sequence))
+                // Pre-check replay/duplicate window WITHOUT advancing state before HMAC verification
+                if (!IsSequenceAcceptable(data.userId, _rxPacket.Sequence))
                     return;
 
                 if (isEncrypted)
@@ -256,6 +256,9 @@ namespace MultiplayerPlusVoiceChat.Networking
                     _rxPacket.Data = _rxPlainBuffer;
                     _rxPacket.DataLength = plainLen;
                 }
+
+                // Advance anti-replay window ONLY after authentication succeeds (prevents forged-seq DoS)
+                RecordSequence(data.userId, _rxPacket.Sequence);
 
                 VoicePacketReceived?.Invoke(_rxPacket, data);
             }
@@ -309,30 +312,17 @@ namespace MultiplayerPlusVoiceChat.Networking
             return true;
         }
 
-        private bool CheckAndRecordSequence(string userId, uint seq)
+        private bool IsSequenceAcceptable(string userId, uint seq)
         {
             if (!_senderStates.TryGetValue(userId, out var state))
                 return false;
 
             if (!state.HasSeq)
-            {
-                state.HasSeq = true;
-                state.HighestSeq = seq;
-                state.ReplayMask = 1UL;
                 return true;
-            }
 
             int diff = unchecked((int)(seq - state.HighestSeq));
             if (diff > 0)
-            {
-                if (diff >= 64)
-                    state.ReplayMask = 1UL;
-                else
-                    state.ReplayMask = (state.ReplayMask << diff) | 1UL;
-                state.HighestSeq = seq;
                 return true;
-            }
-
             if (diff == 0)
                 return false; // Duplicate
 
@@ -341,11 +331,34 @@ namespace MultiplayerPlusVoiceChat.Networking
                 return false; // Too old / replay
 
             ulong bit = 1UL << behind;
-            if ((state.ReplayMask & bit) != 0)
-                return false; // Already seen
+            return (state.ReplayMask & bit) == 0;
+        }
 
-            state.ReplayMask |= bit;
-            return true;
+        private void RecordSequence(string userId, uint seq)
+        {
+            if (!_senderStates.TryGetValue(userId, out var state))
+                return;
+
+            if (!state.HasSeq)
+            {
+                state.HasSeq = true;
+                state.HighestSeq = seq;
+                state.ReplayMask = 1UL;
+                return;
+            }
+
+            int diff = unchecked((int)(seq - state.HighestSeq));
+            if (diff > 0)
+            {
+                state.ReplayMask = diff >= 64 ? 1UL : (state.ReplayMask << diff) | 1UL;
+                state.HighestSeq = seq;
+            }
+            else if (diff < 0)
+            {
+                int behind = -diff;
+                if (behind < 64)
+                    state.ReplayMask |= 1UL << behind;
+            }
         }
 
         private void LogThrottled(string message)
